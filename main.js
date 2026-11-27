@@ -130,14 +130,24 @@ function createCanvas() {
     // Window edits are measured from where the gesture started, with the real cursor position:
     // deltas from the page drift because the page learns the new window position late
     let grab = null
+    const RESIZE_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+    // Helper: set new bounds and tell the page how far the canvas corner moved,
+    // so it can shift the notes back and they stay still on screen
+    function setBoundsAndShift(bounds) {
+        const before = canvas.getBounds()
+        canvas.setBounds(bounds)
+        const after = canvas.getBounds()
+        return { dx: after.x - before.x, dy: after.y - before.y }
+    }
 
     ipcMain.on('canvas:grab', (event, mode) => {
-        if (mode !== 'move' && mode !== 'resize') return
+        if (mode !== 'move' && !RESIZE_DIRS.includes(mode)) return
         grab = { mode, cursor: screen.getCursorScreenPoint(), bounds: canvas.getBounds() }
     })
 
-    ipcMain.on('canvas:drag', () => {
-        if (!grab) return
+    ipcMain.handle('canvas:drag', () => {
+        if (!grab) return { dx: 0, dy: 0 }
         const cursor = screen.getCursorScreenPoint()
         const dx = cursor.x - grab.cursor.x
         const dy = cursor.y - grab.cursor.y
@@ -147,21 +157,24 @@ function createCanvas() {
             // the canvas follows the cursor, but always stays whole inside the monitor under it
             const area = screen.getDisplayNearestPoint(cursor).workArea
             canvas.setBounds(clampBounds({ x: x + dx, y: y + dy, width, height }, area))
-        } else {
-            // it can't grow past the right / bottom edge of its monitor
-            const area = screen.getDisplayMatching(grab.bounds).workArea
-            canvas.setBounds({
-                x, y,
-                width: Math.min(Math.max(300, width + dx), area.x + area.width - x),
-                height: Math.min(Math.max(200, height + dy), area.y + area.height - y)
-            })
+            return { dx: 0, dy: 0 } // notes travel with the canvas
         }
+
+        // resize from any side: it can't grow past the edges of its monitor, nor shrink under 300x200
+        const area = screen.getDisplayMatching(grab.bounds).workArea
+        let left = x, top = y, right = x + width, bottom = y + height
+        if (grab.mode.includes('e')) right = Math.min(Math.max(x + 300, right + dx), area.x + area.width)
+        if (grab.mode.includes('s')) bottom = Math.min(Math.max(y + 200, bottom + dy), area.y + area.height)
+        if (grab.mode.includes('w')) left = Math.max(Math.min(right - 300, x + dx), area.x)
+        if (grab.mode.includes('n')) top = Math.max(Math.min(bottom - 200, y + dy), area.y)
+        return setBoundsAndShift({ x: left, y: top, width: right - left, height: bottom - top })
     })
 
-    ipcMain.on('canvas:fit', () => {
+    ipcMain.handle('canvas:fit', () => {
         const display = screen.getDisplayMatching(canvas.getBounds())
-        canvas.setBounds(display.workArea)
+        const shift = setBoundsAndShift(display.workArea)
         saveBounds()
+        return shift
     })
 
     ipcMain.on('canvas:save', () => {

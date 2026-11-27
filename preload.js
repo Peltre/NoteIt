@@ -10,7 +10,7 @@ contextBridge.exposeInMainWorld('api', {
     saveNotes: (notes) => ipcRenderer.send('notes:save', notes),
     loadNotes: () => ipcRenderer.invoke('notes:load'),
     grabCanvas: (mode) => ipcRenderer.send('canvas:grab', mode),
-    dragCanvas: () => ipcRenderer.send('canvas:drag'),
+    dragCanvas: () => ipcRenderer.invoke('canvas:drag'),
     saveCanvas: () => ipcRenderer.send('canvas:save'),
-    fitCanvas: () => ipcRenderer.send('canvas:fit')
+    fitCanvas: () => ipcRenderer.invoke('canvas:fit')
 })

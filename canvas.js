@@ -8,6 +8,7 @@ let dragging = false
 let topZ = 1
 
 const NOTE_COLORS = ['#fff59d', '#ffcc80', '#a5d6a7', '#90caf9', '#f8bbd0']
+const EDGE_DIRS = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'] // sides & corners a note resizes from
 
 // 2. Position & drag utilities
 
@@ -56,32 +57,60 @@ function makeDraggable(element, handle, onDrop) {
 }
 
 // Function to resize postits from its bottom-right grip
-function makeResizable(element, grip, onDone) {
-    let startX = 0, startY = 0, startW = 0, startH = 0
+// Update: now any edge or corner resizes too, dir says which sides move ('n', 's', 'e', 'w' or a corner like 'nw')
+function makeResizable(element, grip, dir, onDone) {
+    let startX = 0, startY = 0, startW = 0, startH = 0, startLeft = 0, startTop = 0
+    let activePointer = null
 
     grip.addEventListener('pointerdown', (event) => {
         startX = event.clientX
         startY = event.clientY
         startW = element.offsetWidth
         startH = element.offsetHeight
+        startLeft = parseInt(element.style.left) || 0
+        startTop = parseInt(element.style.top) || 0
+        activePointer = event.pointerId
         dragging = true
         grip.setPointerCapture(event.pointerId)
     })
 
     grip.addEventListener('pointermove', (event) => {
-        if (!dragging) return
-        const maxW = canvas.clientWidth - parseInt(element.style.left)
-        const maxH = canvas.clientHeight -parseInt(element.style.top)
-        const w = startW + (event.clientX - startX)
-        const h = startH + (event.clientY - startY)
-        element.style.width = Math.min(Math.max(140, w), maxW) + 'px'
-        element.style.height = Math.min(Math.max(100, h), maxH) + 'px'
+        if (event.pointerId !== activePointer) return
+        const dx = event.clientX - startX
+        const dy = event.clientY - startY
+        const vertical = !element.classList.contains('collapsed') // a collapsed note only changes its width
+
+        // east / south: the far side follows the cursor, up to the canvas edge
+        if (dir.includes('e')) {
+            element.style.width = Math.min(Math.max(140, startW + dx), canvas.clientWidth - startLeft) + 'px'
+        }
+        if (dir.includes('s') && vertical) {
+            element.style.height = Math.min(Math.max(100, startH + dy), canvas.clientHeight - startTop) + 'px'
+        }
+
+        // west / north: the near side follows the cursor, the opposite side stays put
+        if (dir.includes('w')) {
+            const right = startLeft + startW
+            const left = Math.min(Math.max(0, startLeft + dx), right - 140)
+            element.style.left = left + 'px'
+            element.style.width = (right - left) + 'px'
+        }
+        if (dir.includes('n') && vertical) {
+            const bottom = startTop + startH
+            const top = Math.min(Math.max(0, startTop + dy), bottom - 100)
+            element.style.top = top + 'px'
+            element.style.height = (bottom - top) + 'px'
+        }
     })
 
-    grip.addEventListener('pointerup', () => {
+    const stop = () => {
+        if (activePointer === null) return
+        activePointer = null
         dragging = false
         if (onDone) onDone()
-    })
+    }
+    grip.addEventListener('pointerup', stop)
+    grip.addEventListener('pointercancel', stop)
 }
 
 function makeWindowHandle(handle, onDrag) {
@@ -421,7 +450,16 @@ function createNote({ x, y, color = NOTE_COLORS[0], title = '', width = 220, hei
     })
 
     makeDraggable(note, note.querySelector('.noteHeader'), saveNotes)
-    makeResizable(note, note.querySelector('.noteGrip'), saveNotes)
+    makeResizable(note, note.querySelector('.noteGrip'), 'se', saveNotes)
+
+    // Invisible resize strips on every side and corner
+    EDGE_DIRS.forEach(dir => {
+        const edge = document.createElement('div')
+        edge.className = `noteEdge ${dir}`
+        note.appendChild(edge)
+        makeResizable(note, edge, dir, saveNotes)
+    })
+
     canvas.appendChild(note)
     if (collapsed) setCollapsed(note, true)
     clampToCanvas(note)
@@ -517,7 +555,7 @@ function makeWindowHandle(handle, mode) {
     // main reads the real cursor and does the math, the page only says "it moved"
     handle.addEventListener('pointermove', (event) => {
         if (event.pointerId !== activePointer) return
-        window.api.dragCanvas()
+        window.api.dragCanvas().then(shiftContent)
     })
 
     const stop = () => {
@@ -525,20 +563,44 @@ function makeWindowHandle(handle, mode) {
         activePointer = null
         dragging = false
         window.api.saveCanvas()
+        settleContent()
     }
     handle.addEventListener('pointerup', stop)
     handle.addEventListener('pointercancel', stop)
 }
 
+// When the canvas grows or shrinks from its left / top side its corner moves:
+// shift notes (and a dragged bar) the other way so they stay still on screen
+function shiftContent({ dx, dy }) {
+    if (dx || dy) {
+        [...canvas.querySelectorAll('.note'), masterBar].forEach(element => {
+            if (!element.style.left) return // the bar is still in its default centered spot
+            element.style.left = (parseInt(element.style.left) - dx) + 'px'
+            element.style.top = (parseInt(element.style.top) - dy) + 'px'
+        })
+    }
+    if (!dragging) settleContent() // a late answer from main, after the gesture ended
+}
+
+// Once a canvas edit ends: keep every note inside and save
+function settleContent() {
+    canvas.querySelectorAll('.note').forEach(clampToCanvas)
+    saveNotes()
+}
+
 makeWindowHandle(document.getElementById('moveHandle'), 'move')
 
-makeWindowHandle(document.getElementById('resizeHandle'), 'resize')
+makeWindowHandle(document.getElementById('resizeHandle'), 'se')
+
+// Invisible strips on every side and corner of the canvas (edit mode only)
+document.querySelectorAll('.canvasEdge').forEach(edge => makeWindowHandle(edge, edge.dataset.dir))
 
 document.getElementById('fitHandle').addEventListener('click', () => {
-    window.api.fitCanvas()
+    window.api.fitCanvas().then(shiftContent)
 })
 
 window.addEventListener('resize', () => {
+    if (dragging) return // mid-gesture the notes wait, settleContent() runs when it ends
     canvas.querySelectorAll('.note').forEach(clampToCanvas)
     saveNotes()
 })

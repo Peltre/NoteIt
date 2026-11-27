@@ -35,6 +35,10 @@
     --text-size: 16px;
     --title-size: 19px;
     --check-size: 15px;
+    --edge-size: 5px;
+    --edge-corner: 10px;
+    --canvas-edge: 10px;
+    --canvas-corner: 28px;
 }
 
 /* 1. Base */
@@ -101,6 +105,55 @@ html, body {
     border-radius: 16px;
     cursor: pointer;
 }
+
+/* Resize edges: grab any side or corner of the canvas (they also cover the 2px dashed border) */
+.canvasEdge {
+    display: none;
+    position: absolute;
+    z-index: 999999; /* over the notes, under the handles & bar */
+    transition: background 0.15s;
+}
+
+#canvas.editing .canvasEdge {
+    display: block;
+}
+
+.canvasEdge:hover {
+    background: var(--accent-border);
+}
+
+.canvasEdge[data-dir="n"],
+.canvasEdge[data-dir="s"] {
+    left: var(--canvas-corner);
+    right: var(--canvas-corner);
+    height: var(--canvas-edge);
+    cursor: ns-resize;
+}
+
+.canvasEdge[data-dir="e"],
+.canvasEdge[data-dir="w"] {
+    top: var(--canvas-corner);
+    bottom: var(--canvas-corner);
+    width: var(--canvas-edge);
+    cursor: ew-resize;
+}
+
+.canvasEdge[data-dir="ne"],
+.canvasEdge[data-dir="nw"],
+.canvasEdge[data-dir="se"],
+.canvasEdge[data-dir="sw"] {
+    width: var(--canvas-corner);
+    height: var(--canvas-corner);
+}
+
+.canvasEdge[data-dir="n"] { top: -2px; }
+.canvasEdge[data-dir="s"] { bottom: -2px; }
+.canvasEdge[data-dir="e"] { right: -2px; }
+.canvasEdge[data-dir="w"] { left: -2px; }
+.canvasEdge[data-dir="ne"] { top: -2px; right: -2px; cursor: nesw-resize; }
+.canvasEdge[data-dir="nw"] { top: -2px; left: -2px; cursor: nwse-resize; }
+.canvasEdge[data-dir="se"] { bottom: -2px; right: -2px; cursor: nwse-resize; }
+.canvasEdge[data-dir="sw"] { bottom: -2px; left: -2px; cursor: nesw-resize; }
 
 /* 3. Master bar & buttons */
 
@@ -496,6 +549,65 @@ button svg,
 .noteGrip svg {
     width: 10px;
     height: 10px;
+}
+
+/* Resize edges: invisible strips on every side, corners on top where they meet */
+.noteEdge {
+    position: absolute;
+    z-index: 1;
+    user-select: none;
+}
+
+.noteEdge.n,
+.noteEdge.s {
+    left: var(--edge-corner);
+    right: var(--edge-corner);
+    height: var(--edge-size);
+    cursor: ns-resize;
+}
+
+.noteEdge.e,
+.noteEdge.w {
+    top: var(--edge-corner);
+    bottom: var(--edge-corner);
+    width: var(--edge-size);
+    cursor: ew-resize;
+}
+
+.noteEdge.n { top: 0; }
+.noteEdge.s { bottom: 0; }
+.noteEdge.e { right: 0; }
+.noteEdge.w { left: 0; }
+
+.noteEdge.ne,
+.noteEdge.nw,
+.noteEdge.se,
+.noteEdge.sw {
+    z-index: 2;
+    width: var(--edge-corner);
+    height: var(--edge-corner);
+}
+
+.noteEdge.ne { top: 0; right: 0; cursor: nesw-resize; }
+.noteEdge.sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.noteEdge.nw { top: 0; left: 0; cursor: nwse-resize; }
+.noteEdge.se { bottom: 0; right: 0; cursor: nwse-resize; }
+
+/* header buttons stay clickable over the strips */
+.noteHeader button {
+    position: relative;
+    z-index: 3;
+}
+
+/* a collapsed note only resizes sideways, along its whole height */
+.note.collapsed .noteEdge:not(.e):not(.w) {
+    display: none;
+}
+
+.note.collapsed .noteEdge.e,
+.note.collapsed .noteEdge.w {
+    top: 0;
+    bottom: 0;
 }
 
 /* 5. Shared: drag cursors */
