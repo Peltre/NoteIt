@@ -31,6 +31,18 @@ function boundsVisible(bounds) {
     )
 }
 
+// Keep the canvas fully inside an area (a monitor's work area): shrink it if needed, then push it back in
+function clampBounds(bounds, area) {
+    const width = Math.min(bounds.width, area.width)
+    const height = Math.min(bounds.height, area.height)
+    return {
+        x: Math.min(Math.max(bounds.x, area.x), area.x + area.width - width),
+        y: Math.min(Math.max(bounds.y, area.y), area.y + area.height - height),
+        width,
+        height
+    }
+}
+
 // Write a JSON file safely: temp file first, then rename
 function writeJson(filePath, data) {
     try {
@@ -58,7 +70,9 @@ function createCanvas() {
 
     // New dynamic way to obtain canvasSize if modified from initial (screen size)
     const saved = loadBounds()
-    const bounds = saved && boundsVisible(saved) ? saved : screen.getPrimaryDisplay().workArea
+    const bounds = saved && boundsVisible(saved)
+        ? clampBounds(saved, screen.getDisplayMatching(saved).workArea) // repair a canvas saved half off-screen
+        : screen.getPrimaryDisplay().workArea
     const { x, y, width, height } = bounds
 
     // 3.2 Window creation
@@ -113,16 +127,35 @@ function createCanvas() {
 
     // 3.5 IPC: canvas move / resize / fit / save
 
-    ipcMain.on('canvas:move', (event, { dx, dy }) => {
-        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
-        const [x, y] = canvas.getPosition()
-        canvas.setPosition(Math.round(x + dx), Math.round(y + dy))
+    // Window edits are measured from where the gesture started, with the real cursor position:
+    // deltas from the page drift because the page learns the new window position late
+    let grab = null
+
+    ipcMain.on('canvas:grab', (event, mode) => {
+        if (mode !== 'move' && mode !== 'resize') return
+        grab = { mode, cursor: screen.getCursorScreenPoint(), bounds: canvas.getBounds() }
     })
 
-    ipcMain.on('canvas:resize', (event, { dx, dy }) => {
-        if (!Number.isFinite(dx) || !Number.isFinite(dy)) return
-        const [w, h] = canvas.getSize()
-        canvas.setSize(Math.round(Math.max(300, w + dx)), Math.round(Math.max(200, h + dy)))
+    ipcMain.on('canvas:drag', () => {
+        if (!grab) return
+        const cursor = screen.getCursorScreenPoint()
+        const dx = cursor.x - grab.cursor.x
+        const dy = cursor.y - grab.cursor.y
+        const { x, y, width, height } = grab.bounds
+
+        if (grab.mode === 'move') {
+            // the canvas follows the cursor, but always stays whole inside the monitor under it
+            const area = screen.getDisplayNearestPoint(cursor).workArea
+            canvas.setBounds(clampBounds({ x: x + dx, y: y + dy, width, height }, area))
+        } else {
+            // it can't grow past the right / bottom edge of its monitor
+            const area = screen.getDisplayMatching(grab.bounds).workArea
+            canvas.setBounds({
+                x, y,
+                width: Math.min(Math.max(300, width + dx), area.x + area.width - x),
+                height: Math.min(Math.max(200, height + dy), area.y + area.height - y)
+            })
+        }
     })
 
     ipcMain.on('canvas:fit', () => {
@@ -132,6 +165,7 @@ function createCanvas() {
     })
 
     ipcMain.on('canvas:save', () => {
+        grab = null
         saveBounds()
     })
 
@@ -207,6 +241,9 @@ function createCanvas() {
 
 // Windows marks a transparent always-on-top canvas as occluded after sleep / lock and stops painting it
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
+
+// An error in main must never open Electron's error dialog: the canvas sits on top of it and nobody can close it
+process.on('uncaughtException', (err) => logEvent(`uncaught-exception: ${err.stack}`))
 
 if (!app.requestSingleInstanceLock()) {
     app.quit()

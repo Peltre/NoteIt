@@ -504,26 +504,20 @@ window.addEventListener('blur', () => setHelp(false))
 
 // 6. Canvas: edit mode (move, resize, fit)
 
-function makeWindowHandle(handle, onDrag) {
-    let lastX = 0
-    let lastY = 0
+function makeWindowHandle(handle, mode) {
     let activePointer = null
 
     handle.addEventListener('pointerdown', (event) => {
-        lastX = event.screenX
-        lastY = event.screenY
         activePointer = event.pointerId
         dragging = true
         handle.setPointerCapture(event.pointerId)
+        window.api.grabCanvas(mode)
     })
 
+    // main reads the real cursor and does the math, the page only says "it moved"
     handle.addEventListener('pointermove', (event) => {
         if (event.pointerId !== activePointer) return
-        const dx = event.screenX - lastX
-        const dy = event.screenY - lastY
-        lastX = event.screenX
-        lastY = event.screenY
-        if (dx || dy) onDrag(dx, dy)
+        window.api.dragCanvas()
     })
 
     const stop = () => {
@@ -536,13 +530,9 @@ function makeWindowHandle(handle, onDrag) {
     handle.addEventListener('pointercancel', stop)
 }
 
-makeWindowHandle(document.getElementById('moveHandle'), (dx, dy) => {
-    window.api.moveCanvas(dx, dy)
-})
+makeWindowHandle(document.getElementById('moveHandle'), 'move')
 
-makeWindowHandle(document.getElementById('resizeHandle'), (dx, dy) => {
-    window.api.resizeCanvas(dx, dy)
-})
+makeWindowHandle(document.getElementById('resizeHandle'), 'resize')
 
 document.getElementById('fitHandle').addEventListener('click', () => {
     window.api.fitCanvas()

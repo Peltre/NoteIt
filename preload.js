@@ -9,8 +9,8 @@ contextBridge.exposeInMainWorld('api', {
     onToggleBar: (callback) => ipcRenderer.on('bar:toggle', callback),
     saveNotes: (notes) => ipcRenderer.send('notes:save', notes),
     loadNotes: () => ipcRenderer.invoke('notes:load'),
-    moveCanvas: (dx, dy) => ipcRenderer.send('canvas:move', { dx, dy }),
-    resizeCanvas: (dx, dy) => ipcRenderer.send('canvas:resize', { dx, dy }),
+    grabCanvas: (mode) => ipcRenderer.send('canvas:grab', mode),
+    dragCanvas: () => ipcRenderer.send('canvas:drag'),
     saveCanvas: () => ipcRenderer.send('canvas:save'),
     fitCanvas: () => ipcRenderer.send('canvas:fit')
 })
