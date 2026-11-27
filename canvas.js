@@ -514,9 +514,13 @@ function toggleBar() {
 toggleNotesBtn.addEventListener('click', toggleNotes)
 
 const editCanvasBtn = document.getElementById('editCanvas')
-editCanvasBtn.addEventListener('click', () => {
+
+// Canvas edit mode on / off (bar button or global shortcut)
+function toggleEditing() {
     canvas.classList.toggle('editing')
-})
+}
+
+editCanvasBtn.addEventListener('click', toggleEditing)
 
 // Help panel: shortcuts at hand
 const helpBtn = document.getElementById('helpBtn')
@@ -611,6 +615,7 @@ window.addEventListener('resize', () => {
 window.api.onAddNote(addNote)
 window.api.onToggleNotes(toggleNotes)
 window.api.onToggleBar(toggleBar)
+window.api.onToggleEditing(toggleEditing)
 
 // 8. Startup
 

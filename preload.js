@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('api', {
     onAddNote: (callback) => ipcRenderer.on('notes:add', callback),
     onToggleNotes: (callback) => ipcRenderer.on('notes:toggle', callback),
     onToggleBar: (callback) => ipcRenderer.on('bar:toggle', callback),
+    onToggleEditing: (callback) => ipcRenderer.on('canvas:edit', callback),
     saveNotes: (notes) => ipcRenderer.send('notes:save', notes),
     loadNotes: () => ipcRenderer.invoke('notes:load'),
     grabCanvas: (mode) => ipcRenderer.send('canvas:grab', mode),

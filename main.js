@@ -194,6 +194,7 @@ function createCanvas() {
     registerShortcut('CommandOrControl+Shift+C', 'notes:add')
     registerShortcut('CommandOrControl+Shift+H', 'notes:toggle')
     registerShortcut('CommandOrControl+Alt+B', 'bar:toggle')
+    registerShortcut('CommandOrControl+Alt+R', 'canvas:edit')
 
     // 3.7 System tray
     tray = new Tray(path.join(__dirname, 'assets', 'icon.ico'))
@@ -203,6 +204,7 @@ function createCanvas() {
         { label: 'Nueva nota', accelerator: 'CommandOrControl+Shift+C', click: () => canvas.webContents.send('notes:add') },
         { label: 'Mostrar / ocultar notas', accelerator: 'CommandOrControl+Shift+H', click: () => canvas.webContents.send('notes:toggle') },
         { label: 'Mostrar / ocultar barra', accelerator: 'CommandOrControl+Alt+B', click: () => canvas.webContents.send('bar:toggle') },
+        { label: 'Ajustar lienzo', accelerator: 'CommandOrControl+Alt+R', click: () => canvas.webContents.send('canvas:edit') },
         { type: 'separator' },
         { label: 'Salir', click: () => app.quit() }
     ]))
