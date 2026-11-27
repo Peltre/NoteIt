@@ -1,6 +1,6 @@
 // 1. Imports
 
-const { app, BrowserWindow, screen, ipcMain, globalShortcut, Tray, Menu } = require('electron')
+const { app, BrowserWindow, screen, ipcMain, globalShortcut, Tray, Menu, powerMonitor } = require('electron')
 const path = require('path')
 const fs = require('fs')
 
@@ -9,6 +9,7 @@ let canvas = null
 
 const settingsPath = path.join(app.getPath('userData'), 'settings.json')
 const dataPath = path.join(app.getPath('userData'), 'notes.json')
+const logPath = path.join(app.getPath('userData'), 'noteit.log')
 
 // 2. Settings helpers
 
@@ -41,6 +42,13 @@ function writeJson(filePath, data) {
     }
 }
 
+// Leave a trace of what happened to the canvas (crash, hang, sleep) in noteit.log
+function logEvent(message) {
+    try {
+        fs.appendFileSync(logPath, `${new Date().toISOString()} ${message}\n`)
+    } catch {}
+}
+
 
 // 3. Canvas window
 
@@ -64,7 +72,8 @@ function createCanvas() {
         alwaysOnTop: true,
         skipTaskbar: true,
         webPreferences: {
-            preload: path.join(__dirname, 'preload.js')
+            preload: path.join(__dirname, 'preload.js'),
+            backgroundThrottling: false // keep the renderer awake while notes & bar are hidden
         }
     })
 
@@ -152,9 +161,52 @@ function createCanvas() {
     ]))
 
     tray.on('click', () => canvas.webContents.send('bar:toggle')) // left click toggles master bar
+
+    // 3.8 Recovery: renderer gone, hung, or frozen after sleep / lock
+
+    // If the renderer dies, reload it (notes are already on disk)
+    canvas.webContents.on('render-process-gone', (event, details) => {
+        logEvent(`render-process-gone: ${details.reason}`)
+        if (details.reason !== 'clean-exit' && !canvas.isDestroyed()) canvas.reload()
+    })
+
+    // If the renderer hangs for too long, kill it so the handler above brings it back
+    let hangTimer = null
+
+    canvas.on('unresponsive', () => {
+        logEvent('unresponsive')
+        clearTimeout(hangTimer)
+        hangTimer = setTimeout(() => canvas.webContents.forcefullyCrashRenderer(), 10000)
+    })
+
+    canvas.on('responsive', () => {
+        clearTimeout(hangTimer)
+        logEvent('responsive')
+    })
+
+    // A fresh page starts with nothing captured, so the mouse must breach the canvas again
+    canvas.webContents.on('did-finish-load', () => {
+        canvas.setIgnoreMouseEvents(true, { forward: true })
+    })
+
+    // Helper to force a repaint when Windows comes back from sleep / lock
+    function repaintCanvas(reason) {
+        logEvent(reason)
+        if (!canvas.isDestroyed()) canvas.webContents.invalidate()
+    }
+
+    powerMonitor.on('resume', () => repaintCanvas('resume'))
+    powerMonitor.on('unlock-screen', () => repaintCanvas('unlock-screen'))
+
+    app.on('child-process-gone', (event, details) => {
+        logEvent(`child-process-gone: ${details.type} ${details.reason}`)
+    })
 }
 
 // 4. App lifecycle
+
+// Windows marks a transparent always-on-top canvas as occluded after sleep / lock and stops painting it
+app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion')
 
 if (!app.requestSingleInstanceLock()) {
     app.quit()
