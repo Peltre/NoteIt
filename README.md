@@ -24,8 +24,9 @@ NoteIt draws sticky notes directly on your screen, over any app. The space aroun
 | Action | Shortcut |
 | --- | --- |
 | New note | `Ctrl + Shift + C` |
-| Show / hide notes | `Ctrl + Shift + H` |
-| Show / hide control bar | `Ctrl + Alt + B` |
+| Toggle notes | `Ctrl + Shift + H` |
+| Toggle control bar | `Ctrl + Alt + B` |
+| Toggle canvas editing | `Ctrl + Alt + R` |
 
 ## Install
 

@@ -39,6 +39,7 @@
     --edge-corner: 10px;
     --canvas-edge: 10px;
     --canvas-corner: 28px;
+    --canvas-mark: 14px;
 }
 
 /* 1. Base */
@@ -83,24 +84,15 @@ html, body {
 
 #moveHandle {
     top: 8px;
-    left: 8px;
+    left: calc(var(--canvas-corner) + 4px); /* leave the corner free to resize */
     padding: 6px 12px;
     border-radius: 16px;
     cursor: move;
 }
 
-#resizeHandle {
-    bottom: 0;
-    right: 0;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--radius-note) 0 0 0;
-    cursor: nwse-resize;
-}
-
 #fitHandle {
     top: 8px;
-    right: 8px;
+    right: calc(var(--canvas-corner) + 4px); /* leave the corner free to resize */
     padding: 6px 12px;
     border-radius: 16px;
     cursor: pointer;
@@ -118,7 +110,10 @@ html, body {
     display: block;
 }
 
-.canvasEdge:hover {
+.canvasEdge[data-dir="n"]:hover,
+.canvasEdge[data-dir="s"]:hover,
+.canvasEdge[data-dir="e"]:hover,
+.canvasEdge[data-dir="w"]:hover {
     background: var(--accent-border);
 }
 
@@ -154,6 +149,30 @@ html, body {
 .canvasEdge[data-dir="nw"] { top: -2px; left: -2px; cursor: nwse-resize; }
 .canvasEdge[data-dir="se"] { bottom: -2px; right: -2px; cursor: nwse-resize; }
 .canvasEdge[data-dir="sw"] { bottom: -2px; left: -2px; cursor: nesw-resize; }
+
+/* Corner marks: a small L on each corner shows where to grab */
+.canvasEdge[data-dir="ne"]::after,
+.canvasEdge[data-dir="nw"]::after,
+.canvasEdge[data-dir="se"]::after,
+.canvasEdge[data-dir="sw"]::after {
+    content: '';
+    position: absolute;
+    width: var(--canvas-mark);
+    height: var(--canvas-mark);
+    border: 0 solid var(--accent);
+    transition: width 0.15s, height 0.15s;
+}
+
+/* on hover the mark grows instead of filling the corner */
+.canvasEdge:hover::after {
+    width: calc(var(--canvas-mark) + 8px);
+    height: calc(var(--canvas-mark) + 8px);
+}
+
+.canvasEdge[data-dir="nw"]::after { top: 7px; left: 7px; border-width: 3px 0 0 3px; border-top-left-radius: 4px; }
+.canvasEdge[data-dir="ne"]::after { top: 7px; right: 7px; border-width: 3px 3px 0 0; border-top-right-radius: 4px; }
+.canvasEdge[data-dir="se"]::after { bottom: 7px; right: 7px; border-width: 0 3px 3px 0; border-bottom-right-radius: 4px; }
+.canvasEdge[data-dir="sw"]::after { bottom: 7px; left: 7px; border-width: 0 0 3px 3px; border-bottom-left-radius: 4px; }
 
 /* 3. Master bar & buttons */
 

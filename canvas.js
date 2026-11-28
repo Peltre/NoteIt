@@ -26,6 +26,7 @@ function clampToCanvas(element) {
 function makeDraggable(element, handle, onDrop) {
     let offsetX = 0
     let offsetY = 0
+    let activePointer = null
 
     // Select note to drag it around
     handle.addEventListener('pointerdown', (event) => {
@@ -36,6 +37,7 @@ function makeDraggable(element, handle, onDrop) {
         offsetX = event.clientX - rect.left
         offsetY = event.clientY - rect.top
 
+        activePointer = event.pointerId
         dragging = true
         element.style.transform = 'none'
         handle.setPointerCapture(event.pointerId)
@@ -43,17 +45,21 @@ function makeDraggable(element, handle, onDrop) {
 
     // Move the note itself
     handle.addEventListener('pointermove', (event) => {
-        if (!dragging) return
+        if (event.pointerId !== activePointer) return
         element.style.left = (event.clientX - offsetX) + 'px'
         element.style.top = (event.clientY - offsetY) + 'px'
         clampToCanvas(element)
     })
 
     // stop dragging state
-    handle.addEventListener('pointerup', () => {
+    const stop = () => {
+        if (activePointer === null) return
+        activePointer = null
         dragging = false
         if (onDrop) onDrop()
-    })
+    }
+    handle.addEventListener('pointerup', stop)
+    handle.addEventListener('pointercancel', stop) // a lost pointerup must never leave dragging stuck on
 }
 
 // Function to resize postits from its bottom-right grip
@@ -111,32 +117,6 @@ function makeResizable(element, grip, dir, onDone) {
     }
     grip.addEventListener('pointerup', stop)
     grip.addEventListener('pointercancel', stop)
-}
-
-function makeWindowHandle(handle, onDrag) {
-    let lastX = 0
-    let lastY = 0
-
-    handle.addEventListener('pointerdown', (event) => {
-        lastX = event.screenX
-        lastY = event.screenY
-        dragging = true
-        handle.setPointerCapture(event.pointerId)
-    })
-
-    handle.addEventListener('pointermove', (event) => {
-        if (!dragging) return
-        const dx = event.screenX - lastX
-        const dy = event.screenY - lastY
-        lastX = event.screenX
-        lastY = event.screenY
-        onDrag(dx, dy)
-    })
-
-    handle.addEventListener('pointerup', () => {
-        dragging = false
-        window.api.saveCanvas()
-    })
 }
 
 // 3. Mouse: capture / pass-through
@@ -593,8 +573,6 @@ function settleContent() {
 }
 
 makeWindowHandle(document.getElementById('moveHandle'), 'move')
-
-makeWindowHandle(document.getElementById('resizeHandle'), 'se')
 
 // Invisible strips on every side and corner of the canvas (edit mode only)
 document.querySelectorAll('.canvasEdge').forEach(edge => makeWindowHandle(edge, edge.dataset.dir))
