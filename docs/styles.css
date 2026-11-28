@@ -894,6 +894,40 @@ kbd {
     font-size: 16px;
 }
 
+/* Patch releases (x.y.1, x.y.2...) live inside their minor release, newest first */
+.patches {
+    flex: 1 1 400px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.patch + .patch {
+    padding-top: 20px;
+    border-top: 1px dashed var(--line);
+}
+
+.patch-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 10px;
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--ink-soft);
+}
+
+.patch-head span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--paper-dark);
+    font-size: 12px;
+    color: var(--ink-faint);
+}
+
 /* Older releases: folded, the summary shows version, date and number of changes */
 .release summary {
     list-style: none;

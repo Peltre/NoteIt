@@ -409,6 +409,22 @@ button svg,
     color: #fff;
 }
 
+/* Narrow notes: only the delete button stays in the header, so nothing gets cut off */
+.note {
+    container-type: inline-size;
+}
+
+@container (max-width: 180px) {
+    .noteHeader .listNote,
+    .noteHeader .colorNote {
+        display: none;
+    }
+
+    .noteHeader .deleteNote {
+        margin-left: auto;
+    }
+}
+
 /* Collapse: animated height, chevron rotates */
 .note.collapsed .noteGrip {
     display: none;
