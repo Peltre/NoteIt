@@ -38,6 +38,7 @@
     --r-md: 12px;
     --r-lg: 16px;
     --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
     --wrap: 1080px;
 }
 
@@ -242,6 +243,51 @@ p { margin: 0; text-wrap: pretty; }
 
 .nav-links a { text-decoration: none; padding: 4px 0; }
 .nav-links a:hover { text-decoration: underline; }
+
+/* Links + GitHub: inline on desktop, a dropdown under the burger on phones (see 10. Responsive) */
+.nav-menu { display: contents; }
+
+.nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r-sm);
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+}
+
+/* Burger: the middle line is the span, the outer two are its ::before / ::after; open, they cross into an X */
+.nav-toggle span,
+.nav-toggle span::before,
+.nav-toggle span::after {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+}
+
+.nav-toggle span { position: relative; transition: background 0.15s; }
+
+.nav-toggle span::before,
+.nav-toggle span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    transition: transform 0.25s var(--ease-out);
+}
+
+.nav-toggle span::before { transform: translateY(-6px); }
+.nav-toggle span::after { transform: translateY(6px); }
+.nav-shell.open .nav-toggle span { background: transparent; }
+.nav-shell.open .nav-toggle span::before { transform: rotate(45deg); }
+.nav-shell.open .nav-toggle span::after { transform: rotate(-45deg); }
 
 /* 4. Hero */
 
@@ -867,6 +913,35 @@ kbd {
 .release summary:hover .count { color: var(--ink); }
 .release[open] .release-inner { padding-top: 0; }
 
+/* Opening an older release: the box grows smoothly (where the browser supports it) and the list slides in */
+details.release { interpolate-size: allow-keywords; }
+
+details.release::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 0.3s var(--ease-out), content-visibility 0.3s allow-discrete;
+}
+
+details.release[open]::details-content { block-size: auto; }
+
+/* Same padding open or closed (nothing jumps while it folds); the list fades in and out with the box */
+details.release .release-inner {
+    padding-top: 0;
+    transition: opacity 0.25s, transform 0.3s var(--ease-out);
+}
+
+details.release:not([open]) .release-inner {
+    opacity: 0;
+    transform: translateY(-8px);
+}
+
+@starting-style {
+    details.release[open] .release-inner {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
 /* 9. Footer */
 
 .foot {
@@ -897,21 +972,30 @@ kbd {
 @media (max-width: 600px) {
     .wrap, .nav, .hero { padding-left: 20px; padding-right: 20px; }
     .wrap { padding-top: 56px; padding-bottom: 56px; }
-    .nav { flex-wrap: wrap; row-gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+    .nav { position: relative; padding-top: 12px; padding-bottom: 12px; }
     .brand { font-size: 23px; }
-    .nav-links {
-        order: 3;
-        width: 100%;
-        gap: 8px;
-        overflow-x: auto;
-        scrollbar-width: none;
+    .nav-toggle { display: inline-flex; }
+    .nav-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        padding: 4px 20px 20px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        box-shadow: 0 16px 24px rgba(0, 0, 0, 0.08);
+        opacity: 0;
+        visibility: hidden;
+        transform: translateY(-8px);
+        transition: opacity 0.2s, transform 0.25s var(--ease-out), visibility 0.2s;
     }
-    .nav-links a {
-        padding: 5px 12px;
-        border: 1.5px solid var(--line);
-        border-radius: 999px;
-        white-space: nowrap;
-    }
+    .nav-shell.open .nav-menu { opacity: 1; visibility: visible; transform: none; }
+    .nav-links { flex-direction: column; align-items: stretch; gap: 0; font-size: 18px; }
+    .nav-links a { padding: 12px 0; border-bottom: 1px solid var(--line); }
+    .nav-menu .btn { justify-content: center; }
     .hero { padding-top: 32px; padding-bottom: 56px; gap: 28px; }
     .hero-demo { display: none; }
     .lead { font-size: 18px; }

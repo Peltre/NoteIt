@@ -6,6 +6,22 @@ const onScroll = () => navShell.classList.toggle('scrolled', window.scrollY > 8)
 window.addEventListener('scroll', onScroll, { passive: true })
 onScroll()
 
+// Phones: the burger opens the links as a dropdown; a link, Esc or a tap outside closes it
+const navToggle = document.getElementById('navToggle')
+
+function setMenu(open) {
+    navShell.classList.toggle('open', open)
+    navToggle.setAttribute('aria-expanded', String(open))
+    navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu')
+}
+
+navToggle.addEventListener('click', () => setMenu(!navShell.classList.contains('open')))
+document.getElementById('navMenu').addEventListener('click', (event) => {
+    if (event.target.closest('a')) setMenu(false)
+})
+document.addEventListener('keydown', (event) => { if (event.key === 'Escape') setMenu(false) })
+document.addEventListener('click', (event) => { if (!navShell.contains(event.target)) setMenu(false) })
+
 // 2. Demo copy
 
 // One entry per language: the page's lang picks it, so a language switch only has to change <html lang>

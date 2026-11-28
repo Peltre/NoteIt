@@ -46,14 +46,17 @@
         <img src="img/logo.png" alt="" width="44" height="44">
         <span>NoteIt</span>
       </a>
-      <nav class="nav-links" aria-label="Sections">
-        <a href="#features">Features</a>
-        <a href="#shortcuts">Shortcuts</a>
-        <a href="#changelog">Changelog</a>
-      </nav>
-      <a class="btn btn-outline" href="https://github.com/Peltre/NoteIt">
-        <svg class="icon"><use href="#i-github"/></svg>GitHub
-      </a>
+      <div class="nav-menu" id="navMenu">
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#features">Features</a>
+          <a href="#shortcuts">Shortcuts</a>
+          <a href="#changelog">Changelog</a>
+        </nav>
+        <a class="btn btn-outline" href="https://github.com/Peltre/NoteIt">
+          <svg class="icon"><use href="#i-github"/></svg>GitHub
+        </a>
+      </div>
+      <button class="nav-toggle" id="navToggle" type="button" aria-expanded="false" aria-controls="navMenu" aria-label="Open menu"><span></span></button>
     </header>
   </div>
 
@@ -61,7 +64,7 @@
 
     <section class="hero">
       <div class="hero-copy">
-        <a class="release-pill" href="#changelog"><span>v1.2.0</span>New help panel and smarter notes</a>
+        <a class="release-pill" href="#changelog"><span>v1.3.0</span>Resize from any side</a>
         <h1>Sticky notes that stay on top of everything.</h1>
         <p class="lead">NoteIt draws your notes right on the screen, over any app: clicks pass straight through to whatever is underneath. One shortcut to add a note, one to hide them all.</p>
         <div class="cta">
@@ -153,7 +156,7 @@
           <article class="card c-green">
             <svg class="icon-lg"><use href="#i-monitor"/></svg>
             <h3>Your corner of the screen</h3>
-            <p>Move and resize the canvas, send it to another monitor, or fit it to the screen. Notes never drift off-screen.</p>
+            <p>Move the canvas, resize it from any side, send it to another monitor, or fit it to the screen. It never drifts off-screen.</p>
           </article>
           <article class="card c-blue">
             <svg class="icon-lg"><use href="#i-keyboard"/></svg>
@@ -166,7 +169,7 @@
 
     <section id="shortcuts" class="wrap shortcuts">
       <div class="shortcuts-copy">
-        <h2>Three shortcuts to learn</h2>
+        <h2>Four shortcuts to learn</h2>
         <p class="sub">They work globally, whichever window has focus. Right-click the tray icon any time to see them again.</p>
       </div>
       <dl class="keys">
@@ -191,45 +194,50 @@
           <article class="release">
             <div class="release-inner">
               <div class="release-meta">
-                <span class="version">v1.2.0 <span class="tag">Latest</span></span>
-                <span class="muted">October 2026</span>
+                <span class="version">v1.3.0 <span class="tag">Latest</span></span>
+                <span class="muted">November 2026</span>
                 <a href="https://github.com/Peltre/NoteIt/releases/latest">Download installer</a>
               </div>
               <ul>
-                <li>New help panel: press <strong>?</strong> on the control bar to see every shortcut</li>
-                <li>Notes near the bottom of the screen now open upward, keeping their title in place</li>
-                <li>Smoother collapse animation</li>
-                <li>Backspace on an empty checkbox removes the checkbox first, then the line</li>
-                <li>Fixed a crash when moving or resizing the canvas, and notes are now saved safely</li>
+                <li>Resize notes from any edge or corner</li>
+                <li>Resize the canvas from any side</li>
               </ul>
             </div>
           </article>
           <details class="release">
-            <summary><span class="version">v1.1.0</span><span class="muted">October 2026</span><span class="count">4 changes</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+            <summary><span class="version">v1.2.0</span><span class="muted">October 2026</span><span class="count">2 changes</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
             <div class="release-inner">
               <div class="release-meta">
-                <a href="https://github.com/Peltre/NoteIt/releases/tag/v1.1.0">Download installer</a>
+                <a href="https://github.com/Peltre/NoteIt/releases/tag/v1.2">Download installer</a>
               </div>
               <ul>
-                <li>Clicking a note brings it to the front; stacking order is remembered</li>
-                <li>Only one instance of NoteIt can run at a time</li>
-                <li>Fixed text lines drifting out of alignment with the notebook rules</li>
-                <li>Removed note shadows for a cleaner look when notes overlap</li>
+                <li>Help panel with every shortcut, one click away on the control bar</li>
+                <li>Notes near the bottom of the screen open upward</li>
               </ul>
             </div>
           </details>
           <details class="release">
-            <summary><span class="version">v1.0.0</span><span class="muted">October 2026</span><span class="count">5 changes</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+            <summary><span class="version">v1.1.0</span><span class="muted">October 2026</span><span class="count">1 change</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
             <div class="release-inner">
               <div class="release-meta">
-                <a href="https://github.com/Peltre/NoteIt/releases/tag/v1.0.0">Download installer</a>
+                <a href="https://github.com/Peltre/NoteIt/releases/tag/v1.1">Download installer</a>
+              </div>
+              <ul>
+                <li>Click a note to bring it to the front</li>
+              </ul>
+            </div>
+          </details>
+          <details class="release">
+            <summary><span class="version">v1.0.0</span><span class="muted">October 2026</span><span class="count">4 changes</span><svg class="icon"><use href="#i-chevron"/></svg></summary>
+            <div class="release-inner">
+              <div class="release-meta">
+                <a href="https://github.com/Peltre/NoteIt/releases/tag/v1.0">Download installer</a>
               </div>
               <ul>
                 <li>Always-on-top notes on a click-through canvas</li>
                 <li>Floating control bar and global shortcuts</li>
-                <li>Block editor: text lines and checkboxes with keyboard navigation</li>
-                <li>Five colors, resizable and collapsible notes</li>
-                <li>Movable canvas with multi-monitor support, system tray icon</li>
+                <li>Text and checklists in the same note</li>
+                <li>Movable canvas with multi-monitor support</li>
               </ul>
             </div>
           </details>
